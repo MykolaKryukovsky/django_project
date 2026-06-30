@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: django_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - django_network
+    ports:
+      - "5432:5432"
+
+  mysql_db:
+    image: mysql:8.0
+    container_name: django_mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - django_network
+    ports:
+      - "3306:3306"
+
+  web:
+    build: .
+    container_name: django_web
+    restart: always
+    command: >
+      sh -c "python manage.py migrate --database=default &&
+             python manage.py migrate --database=extra_db &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8002:8000"
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_HOST=postgres_db
+      - POSTGRES_PORT=${POSTGRES_PORT}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_HOST=mysql_db
+      - PORT_MYSQL=${PORT_MYSQL}
+    networks:
+      - django_network
+    depends_on:
+      - postgres_db
+      - mysql_db
+
+volumes:
+  postgres_data:
+  mysql_data:
+
+networks:
+  django_network:
+    driver: bridge

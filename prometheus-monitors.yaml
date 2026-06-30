@@ -1,0 +1,48 @@
+apiVersion: ://coreos.com
+kind: ServiceMonitor
+metadata:
+  name: postgres-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: postgres-exporter
+  endpoints:
+    - port: metrics
+      interval: 15s
+---
+apiVersion: ://coreos.com
+kind: ServiceMonitor
+metadata:
+  name: mysql-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: mysql-exporter
+  endpoints:
+    - port: metrics
+      interval: 15s
+---
+apiVersion: ://coreos.com
+kind: ServiceMonitor
+metadata:
+  name: django-monitor
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - default
+  selector:
+    matchLabels:
+      app: django-web
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
