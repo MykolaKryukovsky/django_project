@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql-pxc
+spec:
+  serviceName: "mysql-pxc-headless"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mysql-pxc
+  template:
+    metadata:
+      labels:
+        app: mysql-pxc
+    spec:
+      containers:
+        - name: pxc
+          image: percona/percona-xtradb-cluster:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "mysql_root_pass"
+            - name: MYSQL_DATABASE
+              value: "django_mysql"
+            - name: MYSQL_USER
+              value: "django_user"
+            - name: MYSQL_PASSWORD
+              value: "mysql_secure_pass"
+            - name: CLUSTER_NAME
+              value: "pxc-k8s-cluster"
+            - name: XTRABACKUP_PASSWORD
+              value: "xtrabackup_pass"
+          ports:
+            - containerPort: 3306
+              name: mysql
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+    - metadata:
+        name: mysql-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-ha
+spec:
+  ports:
+    - port: 3306
+      targetPort: 3306
+  selector:
+    app: mysql-pxc

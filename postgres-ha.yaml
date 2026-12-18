@@ -1,0 +1,26 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres-ha
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnativepg/postgresql:15
+
+  storage:
+    size: 10Gi
+
+  bootstrap:
+    initdb:
+      database: django_postgres
+      owner: django_user
+      secret:
+        name: pg-user-password
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pg-user-password
+type: Opaque
+stringData:
+  password: "postgres_secure_pass"
